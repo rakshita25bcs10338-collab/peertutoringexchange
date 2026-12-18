@@ -1,0 +1,71 @@
+=== A. CREATE ===
+[201] Create profile (expect 201)
+      {"id":3,"name":"Verify Tutor","email":"verify-1797566890@example.test","bio":"Original bio","subjectTags":["python","Tag1797566890"]}
+[201] Create listing (expect 201)
+      {"id":3,"title":"Verify offer","description":"Original description","topicTags":["Topic1797566890"],"ownerId":3}
+
+=== B. READ ===
+[200] List profiles (expect 200)
+      [{"id":1,"name":"Asha Rao","email":"asha@example.test","bio":"Teaches Java to beginners","subjectTags":["java"]},{"id":2,"name":"Verify Tutor","email":"verify-1797566773@example.test","bio":"Original bio","subjectTags":["python","Tag1797566773"]},{"id":3,"name":"Verify Tutor","email":"verify-1797566890@example.test","bio":"Original bio","subjectTags":["python","Tag1797566890"]}]
+[200] Get profile by id (expect 200)
+      {"id":3,"name":"Verify Tutor","email":"verify-1797566890@example.test","bio":"Original bio","subjectTags":["python","Tag1797566890"]}
+[200] List listings (expect 200)
+      [{"id":1,"title":"Java collections practice","description":"Beginner exercises on lists and maps","topicTags":["collections"],"ownerId":1},{"id":2,"title":"Verify offer","description":"Original description","topicTags":["Topic1797566773"],"ownerId":2},{"id":3,"title":"Verify offer","description":"Original description","topicTags":["Topic1797566890"],"ownerId":3}]
+[200] Get listing by id (expect 200)
+      {"id":3,"title":"Verify offer","description":"Original description","topicTags":["Topic1797566890"],"ownerId":3}
+
+=== C. SEARCH ===
+[200] Profile search, MIXED-CASE tag (expect 200, 1 match)
+      [{"id":3,"name":"Verify Tutor","email":"verify-1797566890@example.test","bio":"Original bio","subjectTags":["python","Tag1797566890"]}]
+[200] Listing search, MIXED-CASE tag (expect 200, 1 match)
+      [{"id":3,"title":"Verify offer","description":"Original description","topicTags":["Topic1797566890"],"ownerId":3}]
+[200] Profile search, no match (expect 200, empty [])
+      []
+[200] Listing search, no match (expect 200, empty [])
+      []
+
+=== D. PUT / PATCH ===
+[200] PUT profile, full state (expect 200)
+      {"id":3,"name":"Replaced Tutor","email":"verify-1797566890@example.test","bio":"Replaced bio","subjectTags":["java"]}
+[200] PATCH profile, ONLY bio (expect 200, name+email+tags unchanged)
+      {"id":3,"name":"Replaced Tutor","email":"verify-1797566890@example.test","bio":"Patched bio","subjectTags":["java"]}
+[200] PATCH profile, explicit null bio (expect 200, bio STILL Patched bio)
+      {"id":3,"name":"Replaced Tutor","email":"verify-1797566890@example.test","bio":"Patched bio","subjectTags":["java"]}
+[200] PUT listing, full state (expect 200)
+      {"id":3,"title":"Replaced offer","description":"Replaced description","topicTags":["collections"],"ownerId":3}
+[200] PATCH listing, ONLY title (expect 200, rest unchanged)
+      {"id":3,"title":"Patched title","description":"Replaced description","topicTags":["collections"],"ownerId":3}
+
+=== E. OWNER LOOKUP ===
+[200] Listings for EXISTING owner (expect 200)
+      [{"id":3,"title":"Patched title","description":"Replaced description","topicTags":["collections"],"ownerId":3}]
+[404] Listings for UNKNOWN owner (expect 404)
+      {"timestamp":"2026-12-18T04:08:10.548Z","status":404,"error":"Not Found","path":"/api/listings/by-owner/999999"}
+
+=== F. ERRORS ===
+[400] Invalid: empty profile body (expect 400)
+      {"timestamp":"2026-12-18T04:08:10.567Z","status":400,"error":"Bad Request","path":"/api/profiles"}
+[400] Invalid: bad email (expect 400)
+      {"timestamp":"2026-12-18T04:08:10.580Z","status":400,"error":"Bad Request","path":"/api/profiles"}
+[400] Invalid: listing without title (expect 400)
+      {"timestamp":"2026-12-18T04:08:10.592Z","status":400,"error":"Bad Request","path":"/api/listings"}
+[400] Invalid: blank search tag (expect 400)
+      {"timestamp":"2026-12-18T04:08:10.605Z","status":400,"error":"Bad Request","path":"/api/profiles/search"}
+[400] Invalid: missing search tag (expect 400)
+      {"timestamp":"2026-12-18T04:08:10.617Z","status":400,"error":"Bad Request","path":"/api/listings/search"}
+[404] Missing profile (expect 404)
+      {"timestamp":"2026-12-18T04:08:10.630Z","status":404,"error":"Not Found","path":"/api/profiles/999999"}
+[404] Missing listing (expect 404)
+      {"timestamp":"2026-12-18T04:08:10.643Z","status":404,"error":"Not Found","path":"/api/listings/999999"}
+[404] PUT missing profile (expect 404)
+      {"timestamp":"2026-12-18T04:08:10.656Z","status":404,"error":"Not Found","path":"/api/profiles/999999"}
+[404] PATCH missing listing (expect 404)
+      {"timestamp":"2026-12-18T04:08:10.670Z","status":404,"error":"Not Found","path":"/api/listings/999999"}
+[404] Create listing, unknown owner (expect 404)
+      {"timestamp":"2026-12-18T04:08:10.681Z","status":404,"error":"Not Found","path":"/api/listings"}
+[409] Duplicate email (expect 409)
+      {"timestamp":"2026-12-18T04:08:10.695Z","status":409,"error":"Conflict","path":"/api/profiles"}
+[409] Duplicate email, different case (expect 409)
+      {"timestamp":"2026-12-18T04:08:10.708Z","status":409,"error":"Conflict","path":"/api/profiles"}
+
+Done. Test profile id=3, listing id=3
