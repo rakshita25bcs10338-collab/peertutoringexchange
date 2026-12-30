@@ -1,20 +1,21 @@
 package edu.sst.peertutoringexchange.service;
 
 import edu.sst.peertutoringexchange.dto.TutoringOfferCreateRequest;
+import edu.sst.peertutoringexchange.dto.TutoringOfferPageResponse;
 import edu.sst.peertutoringexchange.dto.TutoringOfferPatchRequest;
 import edu.sst.peertutoringexchange.dto.TutoringOfferReplaceRequest;
 import edu.sst.peertutoringexchange.dto.TutoringOfferResponse;
 import edu.sst.peertutoringexchange.entity.TutorProfile;
 import edu.sst.peertutoringexchange.entity.TutoringOffer;
+import edu.sst.peertutoringexchange.exception.TutorProfileNotFoundException;
+import edu.sst.peertutoringexchange.exception.TutoringOfferNotFoundException;
 import edu.sst.peertutoringexchange.repository.TutorProfileRepository;
 import edu.sst.peertutoringexchange.repository.TutoringOfferRepository;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 @Service
@@ -41,8 +42,8 @@ public class TutoringOfferService {
     }
 
     @Transactional(readOnly = true)
-    public List<TutoringOfferResponse> findAll() {
-        return offers.findAll().stream().map(this::toResponse).toList();
+    public TutoringOfferPageResponse findAll(int page, int size) {
+        return toPage(offers.findAll(Paging.byId(page, size)), page, size);
     }
 
     @Transactional(readOnly = true)
@@ -80,29 +81,24 @@ public class TutoringOfferService {
     }
 
     @Transactional(readOnly = true)
-    public List<TutoringOfferResponse> searchByTag(String tag) {
-        if (tag == null || tag.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "tag must not be blank");
-        }
-        return offers.findDistinctByTag(tag.trim()).stream().map(this::toResponse).toList();
+    public TutoringOfferPageResponse searchByTag(String tag, int page, int size) {
+        return toPage(offers.findDistinctByTag(Paging.tag(tag), Paging.byId(page, size)), page, size);
     }
 
     @Transactional(readOnly = true)
-    public List<TutoringOfferResponse> findByOwnerId(Long ownerId) {
-        if (!profiles.existsById(ownerId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner profile " + ownerId + " not found");
-        }
-        return offers.findByOwner_Id(ownerId).stream().map(this::toResponse).toList();
+    public TutoringOfferPageResponse findByOwnerId(Long ownerId, int page, int size) {
+        getOwnerOrThrow(ownerId);
+        return toPage(offers.findByOwner_Id(ownerId, Paging.byId(page, size)), page, size);
     }
 
     private TutoringOffer getOrThrow(Long id) {
         return offers.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing " + id + " not found"));
+                new TutoringOfferNotFoundException("Listing " + id + " not found"));
     }
 
     private TutorProfile getOwnerOrThrow(Long ownerId) {
         return profiles.findById(ownerId).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner profile " + ownerId + " not found"));
+                new TutorProfileNotFoundException("Owner profile " + ownerId + " not found"));
     }
 
     private Set<String> cleanTags(Set<String> tags) {
@@ -119,6 +115,11 @@ public class TutoringOfferService {
         Set<String> cleaned = cleanTags(tags);
         offer.getTopicTags().clear();
         offer.getTopicTags().addAll(cleaned);
+    }
+
+    private TutoringOfferPageResponse toPage(Page<TutoringOffer> result, int page, int size) {
+        return TutoringOfferPageResponse.of(result.getContent().stream().map(this::toResponse).toList(),
+                page, size, result.getTotalElements());
     }
 
     private TutoringOfferResponse toResponse(TutoringOffer o) {

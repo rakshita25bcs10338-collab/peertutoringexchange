@@ -1,19 +1,20 @@
 package edu.sst.peertutoringexchange.service;
 
 import edu.sst.peertutoringexchange.dto.TutorProfileCreateRequest;
+import edu.sst.peertutoringexchange.dto.TutorProfilePageResponse;
 import edu.sst.peertutoringexchange.dto.TutorProfilePatchRequest;
 import edu.sst.peertutoringexchange.dto.TutorProfileReplaceRequest;
 import edu.sst.peertutoringexchange.dto.TutorProfileResponse;
 import edu.sst.peertutoringexchange.entity.TutorProfile;
+import edu.sst.peertutoringexchange.exception.DuplicateTutorProfileEmailException;
+import edu.sst.peertutoringexchange.exception.TutorProfileNotFoundException;
 import edu.sst.peertutoringexchange.repository.TutorProfileRepository;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -40,8 +41,8 @@ public class TutorProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<TutorProfileResponse> findAll() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+    public TutorProfilePageResponse findAll(int page, int size) {
+        return toPage(repository.findAll(Paging.byId(page, size)), page, size);
     }
 
     @Transactional(readOnly = true)
@@ -82,23 +83,20 @@ public class TutorProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<TutorProfileResponse> searchByTag(String tag) {
-        if (tag == null || tag.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "tag must not be blank");
-        }
-        return repository.findDistinctByTag(tag.trim()).stream().map(this::toResponse).toList();
+    public TutorProfilePageResponse searchByTag(String tag, int page, int size) {
+        return toPage(repository.findDistinctByTag(Paging.tag(tag), Paging.byId(page, size)), page, size);
     }
 
     private TutorProfile getOrThrow(Long id) {
         return repository.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile " + id + " not found"));
+                new TutorProfileNotFoundException("Profile " + id + " not found"));
     }
 
     private void assertEmailFree(String email, Long selfId) {
         repository.findByEmailIgnoreCase(email)
                 .filter(existing -> !existing.getId().equals(selfId))
                 .ifPresent(existing -> {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+                    throw new DuplicateTutorProfileEmailException("Email already in use");
                 });
     }
 
@@ -106,7 +104,7 @@ public class TutorProfileService {
         try {
             return repository.saveAndFlush(profile);
         } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+            throw new DuplicateTutorProfileEmailException("Email already in use");
         }
     }
 
@@ -128,6 +126,11 @@ public class TutorProfileService {
         Set<String> cleaned = cleanTags(tags);
         profile.getSubjectTags().clear();
         profile.getSubjectTags().addAll(cleaned);
+    }
+
+    private TutorProfilePageResponse toPage(Page<TutorProfile> result, int page, int size) {
+        return TutorProfilePageResponse.of(result.getContent().stream().map(this::toResponse).toList(),
+                page, size, result.getTotalElements());
     }
 
     private TutorProfileResponse toResponse(TutorProfile p) {

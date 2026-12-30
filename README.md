@@ -1,4 +1,4 @@
-# Peer Tutoring Exchange (Spring Boot Lab 02)
+# Peer Tutoring Exchange (Spring Boot Lab 03)
 
 A Spring Boot REST API where tutors publish profiles and tutoring offers.
 Base package: `edu.sst.peertutoringexchange`. Database: PostgreSQL.
@@ -121,3 +121,13 @@ Replace `{id}` with real ids. Create the profile first.
 7. GET `/api/profiles/999999`, `/api/listings/999999` (404)
 8. POST `/api/profiles` with an existing email, also in a different case (409)
 9. Restart the app and GET `/api/profiles` (records still there)
+## Lab 03: validation, pagination and errors
+
+- Request DTOs use Jakarta Bean Validation; strings and tags are trimmed first.
+- PATCH: omitted fields are unchanged, explicit null is rejected, [] clears tags.
+- All five collection routes take page (default 0) and size (default 10, 1 to 100).
+- Errors return status, message, path and errors.
+- Listing "description" carries the listing text rules (5 to 1000 characters).
+
+Checks: start the app, then run `bash lab3-check.sh`. Unit tests: `./mvnw test`.
+The Lab 02 notes above that describe list responses and null handling are superseded by this section.
